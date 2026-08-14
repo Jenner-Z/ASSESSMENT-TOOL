@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EduMark Analytics Pro - Exam Assessment Mark Entry & Analysis System</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/spreadsheet.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <link rel="stylesheet" href="css/print-reports.css">
+
+  <!-- External Libraries: Chart.js and SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon">
+          <i class="fas fa-graduation-cap"></i>
+        </div>
+        <div>
+          <div class="brand-title">EduMark Pro</div>
+          <div class="brand-subtitle">Exam Mark Entry & Analysis</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">Mark Management</div>
+        <a class="app-nav-item active" data-tab="markEntry">
+          <i class="fas fa-table"></i>
+          <span>Mark Entry (Grid)</span>
+        </a>
+        <a class="app-nav-item" data-tab="dashboard">
+          <i class="fas fa-chart-pie"></i>
+          <span>Dashboard & KPIs</span>
+        </a>
+        <a class="app-nav-item" data-tab="analytics">
+          <i class="fas fa-microscope"></i>
+          <span>Item & CO Analytics</span>
+        </a>
+        <a class="app-nav-item" data-tab="comparison">
+          <i class="fas fa-exchange-alt"></i>
+          <span>Multi-Exam Comparison</span>
+        </a>
+        <a class="app-nav-item" data-tab="remedial">
+          <i class="fas fa-user-shield"></i>
+          <span>Remedial Support</span>
+        </a>
+        <a class="app-nav-item" data-tab="reports">
+          <i class="fas fa-file-invoice"></i>
+          <span>Reports Generator</span>
+        </a>
+
+        <div class="nav-section-title">Setup & Settings</div>
+        <a class="app-nav-item" data-tab="courseSetup">
+          <i class="fas fa-book-open"></i>
+          <span>Courses & Students</span>
+        </a>
+        <a class="app-nav-item" data-tab="rubrics">
+          <i class="fas fa-sliders-h"></i>
+          <span>Assessment Rubrics</span>
+        </a>
+        <a class="app-nav-item" data-tab="settings">
+          <i class="fas fa-cog"></i>
+          <span>Settings & Criteria</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span><i class="fas fa-shield-alt text-success"></i> NBA / NAAC Compliant</span>
+        <span class="font-mono">v2.0</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <main class="app-main">
+      <!-- Top Header Context Bar -->
+      <header class="app-header">
+        <div class="context-bar">
+          <!-- Course Selector -->
+          <div class="context-select-group">
+            <i class="fas fa-book label-icon"></i>
+            <select class="context-select" id="contextCourseSelect" title="Select Active Course"></select>
+          </div>
+
+          <!-- Section Selector -->
+          <div class="context-select-group">
+            <i class="fas fa-users label-icon"></i>
+            <select class="context-select" id="contextSectionSelect" title="Select Section"></select>
+          </div>
+
+          <!-- 15 Assessment Tools Selector -->
+          <div class="context-select-group">
+            <i class="fas fa-clipboard-check label-icon text-primary"></i>
+            <select class="context-select" id="contextAssessmentSelect" title="Select Assessment Tool"></select>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="btn btn-sm btn-outline-primary" onclick="window.EduApp.showAddCourseModal()">
+            <i class="fas fa-plus"></i> New Course
+          </button>
+          <button class="btn btn-sm btn-outline-primary" onclick="window.EduApp.showAddStudentModal()">
+            <i class="fas fa-user-plus"></i> Add Student
+          </button>
+          <button class="btn btn-sm btn-outline-danger" onclick="if(confirm('Are you sure you want to clear all data and start a blank new database?')) window.eduStore.resetToCleanState();" title="Clear all and start fresh">
+            <i class="fas fa-eraser"></i> Clear Database
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Main Views Body -->
+      <div class="app-body">
+        
+        <!-- 1. MARK ENTRY SPREADSHEET VIEW -->
+        <div class="view-pane active" id="view-markEntry">
+          <div id="spreadsheetView"></div>
+        </div>
+
+        <!-- 2. DASHBOARD VIEW -->
+        <div class="view-pane" id="view-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card border-left-primary">
+              <span class="kpi-title">Enrolled Students</span>
+              <div class="kpi-main-val" id="dashEnrolled">0</div>
+              <div class="kpi-subtitle">Total Class Strength</div>
+            </div>
+
+            <div class="kpi-card border-left-info">
+              <span class="kpi-title">Appeared / Present</span>
+              <div class="kpi-main-val" id="dashAppeared">0</div>
+              <div class="kpi-subtitle">Attendance Rate</div>
+            </div>
+
+            <div class="kpi-card border-left-success">
+              <span class="kpi-title">Pass Percentage</span>
+              <div class="kpi-main-val text-success" id="dashPassPct">0%</div>
+              <div class="kpi-subtitle" id="dashPassed">0 Passed</div>
+            </div>
+
+            <div class="kpi-card border-left-danger">
+              <span class="kpi-title">Failed / Re-Appear</span>
+              <div class="kpi-main-val text-danger" id="dashFailed">0 Students</div>
+              <div class="kpi-subtitle">Score &lt; Pass Threshold</div>
+            </div>
+
+            <div class="kpi-card border-left-primary">
+              <span class="kpi-title">Class Average (Mean)</span>
+              <div class="kpi-main-val text-primary" id="dashClassAvg">0</div>
+              <div class="kpi-subtitle" id="dashAvgPct">0% Average</div>
+            </div>
+
+            <div class="kpi-card border-left-info">
+              <span class="kpi-title">Highest Score</span>
+              <div class="kpi-main-val" id="dashHighest">0</div>
+              <div class="kpi-subtitle">Top Performer</div>
+            </div>
+
+            <div class="kpi-card border-left-warning">
+              <span class="kpi-title">Lowest Score</span>
+              <div class="kpi-main-val" id="dashLowest">0</div>
+              <div class="kpi-subtitle">Floor Score</div>
+            </div>
+
+            <div class="kpi-card border-left-secondary">
+              <span class="kpi-title">Standard Deviation</span>
+              <div class="kpi-main-val" id="dashStdDev">σ = 0</div>
+              <div class="kpi-subtitle" id="dashMedian">Median: 0 M</div>
+            </div>
+          </div>
+
+          <div class="row mb-4">
+            <div class="col-md-4">
+              <div class="chart-card">
+                <div class="chart-header">
+                  <span class="chart-title"><i class="fas fa-chart-pie text-primary"></i> Result Breakdown</span>
+                </div>
+                <div class="chart-body">
+                  <div class="chart-container">
+                    <canvas id="dashPassFailDonut"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-8">
+              <div class="chart-card">
+                <div class="chart-header">
+                  <span class="chart-title"><i class="fas fa-chart-bar text-primary"></i> Academic Grade Distribution</span>
+                </div>
+                <div class="chart-body">
+                  <div class="chart-container">
+                    <canvas id="dashGradeBarChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row mb-4">
+            <div class="col-md-6">
+              <div class="chart-card">
+                <div class="chart-header">
+                  <span class="chart-title"><i class="fas fa-signal text-primary"></i> Score Frequency Histogram</span>
+                </div>
+                <div class="chart-body">
+                  <div class="chart-container">
+                    <canvas id="dashScoreHistogram"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="chart-card">
+                <div class="chart-header">
+                  <span class="chart-title"><i class="fas fa-spider text-primary"></i> Course Outcome (CO1–CO6) Attainment Radar</span>
+                </div>
+                <div class="chart-body">
+                  <div class="chart-container">
+                    <canvas id="dashCORadarChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <span class="card-title"><i class="fas fa-medal text-warning"></i> Top Academic Performers</span>
+              <button class="btn btn-sm btn-outline-primary" onclick="window.EduApp.switchTab('markEntry')">Open Mark Sheet</button>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                  <thead class="bg-slate-50">
+                    <tr>
+                      <th class="text-center" style="width:60px;">Rank</th>
+                      <th>Register Number</th>
+                      <th>Student Name</th>
+                      <th class="text-center">Total Marks</th>
+                      <th class="text-center">Percentage</th>
+                      <th class="text-center">Grade</th>
+                    </tr>
+                  </thead>
+                  <tbody id="dashToppersTable"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. ITEM & CO ANALYTICS VIEW -->
+        <div class="view-pane" id="view-analytics">
+          <div class="row mb-4">
+            <div class="col-md-7">
+              <div class="chart-card">
+                <div class="chart-header">
+                  <span class="chart-title"><i class="fas fa-chart-line text-primary"></i> Question Facility / Difficulty Index (p) & Discrimination (D)</span>
+                </div>
+                <div class="chart-body">
+                  <div class="chart-container" style="height: 270px;">
+                    <canvas id="itemDifficultyBarChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-5">
+              <div class="chart-card">
+                <div class="chart-header">
+                  <span class="chart-title"><i class="fas fa-layer-group text-primary"></i> Bloom's Taxonomy Cognitive Distribution</span>
+                </div>
+                <div class="chart-body">
+                  <div class="chart-container" style="height: 270px;">
+                    <canvas id="bloomTaxonomyChart"></canvas>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h5 class="card-title mb-0"><i class="fas fa-list-alt text-primary"></i> Question-Wise Difficulty & Discrimination Register</h5>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="table table-bordered table-hover mb-0 align-middle">
+                  <thead class="bg-slate-100 font-bold">
+                    <tr>
+                      <th class="text-center">Q.No</th>
+                      <th class="text-center">Part</th>
+                      <th>Question Description</th>
+                      <th class="text-center">Max Marks</th>
+                      <th class="text-center">CO</th>
+                      <th class="text-center">Bloom</th>
+                      <th class="text-center">Class Avg</th>
+                      <th class="text-center">Facility Index (p)</th>
+                      <th class="text-center">Difficulty Rating</th>
+                      <th class="text-center">Discrimination (D)</th>
+                      <th class="text-center">Rating</th>
+                      <th class="text-center">Target Met %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="itemAnalyticsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. MULTI-EXAM COMPARISON VIEW -->
+        <div class="view-pane" id="view-comparison">
+          <div id="comparisonView"></div>
+        </div>
+
+        <!-- 5. REMEDIAL ACTION SUPPORT VIEW -->
+        <div class="view-pane" id="view-remedial">
+          <div id="remedialView"></div>
+        </div>
+
+        <!-- 6. REPORTS GENERATOR VIEW -->
+        <div class="view-pane" id="view-reports">
+          <div id="reportsView"></div>
+        </div>
+
+        <!-- 7. COURSE & STUDENT SETUP VIEW -->
+        <div class="view-pane" id="view-courseSetup">
+          <div class="row">
+            <!-- Left Column: Courses -->
+            <div class="col-md-5">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="font-bold mb-0"><i class="fas fa-book text-primary"></i> Managed Courses</h5>
+                <button class="btn btn-sm btn-primary" onclick="window.EduApp.showAddCourseModal()">
+                  <i class="fas fa-plus"></i> Add Course
+                </button>
+              </div>
+              <div id="courseListContainer"></div>
+            </div>
+
+            <!-- Right Column: Active Roster -->
+            <div class="col-md-7">
+              <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                  <div>
+                    <h5 class="card-title mb-0 font-bold"><i class="fas fa-users text-primary"></i> Class Roster <span id="rosterStudentCount" class="text-muted font-normal"></span></h5>
+                    <small class="text-muted">Students in active course and section</small>
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-primary" onclick="window.EduApp.showImportStudentsModal()">
+                      <i class="fas fa-file-upload"></i> Import CSV/Excel
+                    </button>
+                    <button class="btn btn-sm btn-primary" onclick="window.EduApp.showAddStudentModal()">
+                      <i class="fas fa-user-plus"></i> Add Student
+                    </button>
+                  </div>
+                </div>
+                <div class="card-body p-0">
+                  <div class="table-responsive" style="max-height: 480px;">
+                    <table class="table table-hover table-striped mb-0 align-middle">
+                      <thead class="bg-slate-100 font-bold sticky-top">
+                        <tr>
+                          <th class="text-center">#</th>
+                          <th>Register Number</th>
+                          <th>Student Name</th>
+                          <th>Department</th>
+                          <th class="text-center">Section</th>
+                          <th class="text-center">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody id="studentRosterTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. ASSESSMENT RUBRICS VIEW -->
+        <div class="view-pane" id="view-rubrics">
+          <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+              <div>
+                <h5 class="card-title mb-0 font-bold" id="rubricAssessmentTitle">Rubrics Configuration</h5>
+                <small class="text-muted" id="rubricTotalMaxMarks"></small>
+              </div>
+              <span class="badge badge-info"><i class="fas fa-info-circle"></i> Edits automatically update max limits in Mark Entry</span>
+            </div>
+            <div class="card-body">
+              <div class="row font-bold text-muted small pb-2 border-bottom mb-3">
+                <div class="col-md-1 text-center">Q.No</div>
+                <div class="col-md-2">Section / Part</div>
+                <div class="col-md-4">Question Description & Rubric Criteria</div>
+                <div class="col-md-1 text-center">Max Marks</div>
+                <div class="col-md-2">Course Outcome (CO)</div>
+                <div class="col-md-2">Bloom's Cognitive Level</div>
+              </div>
+              <div id="rubricsQuestionsContainer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9. SETTINGS VIEW -->
+        <div class="view-pane" id="view-settings">
+          <div class="row">
+            <div class="col-md-6">
+              <div class="card mb-4">
+                <div class="card-header">
+                  <h5 class="card-title mb-0 font-bold"><i class="fas fa-university text-primary"></i> Institutional Details</h5>
+                </div>
+                <div class="card-body">
+                  <div class="form-group">
+                    <label class="form-label">College / University Name</label>
+                    <input type="text" class="form-control" id="settingCollegeName">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Default Department</label>
+                    <input type="text" class="form-control" id="settingDepartmentDefault">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Academic Year</label>
+                    <input type="text" class="form-control" id="settingAcademicYearDefault">
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h5 class="card-title mb-0 font-bold"><i class="fas fa-sliders-h text-primary"></i> Pass & Attainment Cutoffs</h5>
+                </div>
+                <div class="card-body">
+                  <div class="form-group">
+                    <label class="form-label">Minimum Pass Percentage Threshold (%)</label>
+                    <input type="number" class="form-control" id="settingPassThreshold" min="30" max="75">
+                    <small class="text-muted">Below this percentage will be marked as Failed (RA).</small>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">NBA Target Attainment Threshold (%)</label>
+                    <input type="number" class="form-control" id="settingTargetAttainment" min="40" max="80">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Decimal Precision Formatting</label>
+                    <select class="form-control" id="settingDecimalPrecision">
+                      <option value="0">0 Decimal Places (e.g. 78%)</option>
+                      <option value="1">1 Decimal Place (e.g. 78.5%)</option>
+                      <option value="2">2 Decimal Places (e.g. 78.50%)</option>
+                    </select>
+                  </div>
+                  <button class="btn btn-primary mt-2" onclick="window.EduApp.saveGeneralSettings()">
+                    <i class="fas fa-save"></i> Save Settings
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <div class="card mb-4">
+                <div class="card-header">
+                  <h5 class="card-title mb-0 font-bold"><i class="fas fa-database text-primary"></i> Data Management & Backups</h5>
+                </div>
+                <div class="card-body">
+                  <p class="text-muted small">
+                    Save a full backup of all entered student marks and courses, or restore previously saved `.json` files.
+                  </p>
+                  <div class="d-flex flex-column gap-2">
+                    <button class="btn btn-outline-primary" onclick="const b = window.eduStore.exportFullDatabaseJSON(); const blob = new Blob([b], {type:'application/json'}); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'EduMark_Backup_'+new Date().toISOString().split('T')[0]+'.json'; a.click();">
+                      <i class="fas fa-download"></i> Backup Database (.json)
+                    </button>
+                    <label class="btn btn-outline-secondary mb-0">
+                      <i class="fas fa-upload"></i> Restore Database (.json)
+                      <input type="file" id="dbRestoreInput" accept=".json" style="display:none" onchange="const f = this.files[0]; if(f){ const r = new FileReader(); r.onload = (e) => window.eduStore.importDatabaseJSON(e.target.result); r.readAsText(f); }">
+                    </label>
+                    <button class="btn btn-outline-danger" onclick="if(confirm('Wipe all data and start completely fresh?')) window.eduStore.resetToCleanState();">
+                      <i class="fas fa-trash-alt"></i> Clear All Data (Blank Slate)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+
+  <!-- Add Course Modal -->
+  <div class="modal" id="addCourseModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h5 class="modal-title font-bold"><i class="fas fa-plus-circle text-primary"></i> Add New Course</h5>
+        <button class="modal-close">&times;</button>
+      </div>
+      <form id="addCourseForm">
+        <div class="modal-body">
+          <div class="row">
+            <div class="col-md-6 form-group">
+              <label class="form-label">Course Code *</label>
+              <input type="text" class="form-control" id="newCourseCode" placeholder="e.g. CS8491" required>
+            </div>
+            <div class="col-md-6 form-group">
+              <label class="form-label">Course Name *</label>
+              <input type="text" class="form-control" id="newCourseName" placeholder="e.g. Computer Architecture" required>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Faculty In-Charge Name *</label>
+            <input type="text" class="form-control" id="newCourseFaculty" placeholder="e.g. Dr. K. Ramanathan" required>
+          </div>
+          <div class="row">
+            <div class="col-md-6 form-group">
+              <label class="form-label">Department</label>
+              <input type="text" class="form-control" id="newCourseDept" value="Computer Science and Engineering">
+            </div>
+            <div class="col-md-6 form-group">
+              <label class="form-label">Academic Year</label>
+              <input type="text" class="form-control" id="newCourseAY" value="2024-25">
+            </div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 form-group">
+              <label class="form-label">Year of Study</label>
+              <select class="form-control" id="newCourseYear">
+                <option value="I Year">I Year</option>
+                <option value="II Year" selected>II Year</option>
+                <option value="III Year">III Year</option>
+                <option value="IV Year">IV Year</option>
+              </select>
+            </div>
+            <div class="col-md-6 form-group">
+              <label class="form-label">Semester</label>
+              <select class="form-control" id="newCourseSem">
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
+                <option value="3">Semester 3</option>
+                <option value="4" selected>Semester 4</option>
+                <option value="5">Semester 5</option>
+                <option value="6">Semester 6</option>
+                <option value="7">Semester 7</option>
+                <option value="8">Semester 8</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Course</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Student Modal -->
+  <div class="modal" id="addStudentModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h5 class="modal-title font-bold"><i class="fas fa-user-plus text-primary"></i> Add Student to Section</h5>
+        <button class="modal-close">&times;</button>
+      </div>
+      <form id="addStudentForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Register Number *</label>
+            <input type="text" class="form-control font-mono font-bold" id="newStudentRegNo" placeholder="e.g. 717822P101" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Student Full Name *</label>
+            <input type="text" class="form-control font-semibold" id="newStudentName" placeholder="e.g. Aadhavan S" required>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Add Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Students Modal -->
+  <div class="modal" id="importStudentsModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h5 class="modal-title font-bold"><i class="fas fa-file-excel text-success"></i> Bulk Import Students (CSV / Excel)</h5>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="p-4 border-2 border-dashed rounded text-center mb-3">
+          <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-2"></i>
+          <p class="font-semibold mb-1">Select Excel (.xlsx) or CSV file</p>
+          <p class="small text-muted mb-3">Column headers: <code>Register Number</code>, <code>Student Name</code></p>
+          <input type="file" id="studentRosterFileInput" accept=".xlsx, .xls, .csv" class="form-control">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-modal-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Marks Modal -->
+  <div class="modal" id="importMarksModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h5 class="modal-title font-bold"><i class="fas fa-file-upload text-primary"></i> Upload Filled Mark Sheet</h5>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="p-4 border-2 border-dashed rounded text-center mb-3">
+          <i class="fas fa-file-invoice fa-3x text-primary mb-2"></i>
+          <p class="font-semibold mb-1">Upload Filled Mark Sheet (.xlsx, .csv)</p>
+          <p class="small text-muted mb-3">Headers: <code>Register Number</code>, <code>Q1</code>, <code>Q2</code>...</p>
+          <input type="file" id="marksFileInput" accept=".xlsx, .xls, .csv" class="form-control">
+        </div>
+        <div class="text-center">
+          <button class="btn btn-sm btn-outline-secondary" onclick="window.EduReports.downloadMarksImportTemplateXLSX()">
+            <i class="fas fa-download"></i> Download Blank Entry Template
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-modal-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Drilldown Modal -->
+  <div class="modal" id="studentDetailModal">
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <h5 class="modal-title font-bold"><i class="fas fa-id-card text-primary"></i> Student Performance Card</h5>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" id="studentDetailModalBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary btn-modal-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remedial Action Modal -->
+  <div class="modal" id="remedialActionModal">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h5 class="modal-title font-bold text-danger"><i class="fas fa-user-shield"></i> Log Remedial Action Plan</h5>
+        <button class="modal-close">&times;</button>
+      </div>
+      <form id="remedialActionForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Student</label>
+            <select class="form-control font-bold" id="remedialStudentSelect"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Identified Specific Learning Gaps</label>
+            <textarea class="form-control" id="remedialGaps" rows="2" placeholder="e.g. Needs support on descriptive problem solving" required></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Recommended Action</label>
+            <input type="text" class="form-control" id="remedialAction" placeholder="e.g. Special tutorial + Solved question bank + Re-test" required>
+          </div>
+          <div class="row">
+            <div class="col-md-6 form-group">
+              <label class="form-label">Target Date</label>
+              <input type="date" class="form-control" id="remedialTargetDate">
+            </div>
+            <div class="col-md-6 form-group">
+              <label class="form-label">Score</label>
+              <input type="text" class="form-control font-bold text-danger" id="remedialScorePct" readonly value="38%">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Faculty Observation Notes</label>
+            <input type="text" class="form-control" id="remedialNotes" placeholder="e.g. Assigned peer mentor">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-modal-cancel">Cancel</button>
+          <button type="submit" class="btn btn-danger">Save Plan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Scripts -->
+  <script src="js/mockData.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/chartsManager.js"></script>
+  <script src="js/spreadsheet.js"></script>
+  <script src="js/comparison.js"></script>
+  <script src="js/remedial.js"></script>
+  <script src="js/reports.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
